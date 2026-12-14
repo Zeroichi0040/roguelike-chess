@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Chess 3x6</title>
+<style>
+*{box-sizing:border-box}
+body{user-select:none;-webkit-user-select:none;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:#262421;color:#eee;font-family:system-ui,sans-serif}
+h1{font-size:1.2rem;margin:0}
+#status{font-size:1.1rem;font-weight:600;min-height:1.4em}
+#board{--s:min(28vw,10.5vh,96px);display:grid;grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(6,var(--s));border:4px solid #555}
+.sq{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:0;padding:0;position:relative;background:#f0d9b5;cursor:pointer}
+.sq.dark{background:#b58863}
+.sq.last{box-shadow:inset 0 0 0 100px rgba(155,199,0,.35)}
+.sq.sel{box-shadow:inset 0 0 0 100px rgba(20,120,60,.45)}
+#wrap{position:relative}
+#arrows{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);pointer-events:none;z-index:3}
+.sq.mark{background:#e8705f}
+.sq.hover{outline:4px solid rgba(255,255,255,.75);outline-offset:-4px}
+.ghost{position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%)}
+.sq img{width:90%;height:90%;position:absolute;left:5%;top:5%;pointer-events:none}
+.sq.move::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.3)}
+.sq.capture::after{content:"";position:absolute;inset:3%;border-radius:50%;border:5px solid rgba(190,30,30,.75)}
+button.ctl{font:inherit;padding:8px 12px;margin-top:4px;border-radius:6px;border:0;background:#4a4742;color:#fff;cursor:pointer}
+button.ctl:disabled{opacity:.4;cursor:default}
+small{color:#999;font-size:.7rem}
+</style></head><body>
+<h1>Mini Chess 3&times;6</h1>
+<div id="status" aria-live="polite"></div>
+<div id="wrap"><div id="board"></div><svg id="arrows" viewBox="0 0 3 6"></svg></div>
+<div><button class="ctl" id="undo">Undo</button> <button class="ctl" id="restart">Restart</button></div>
+<small>Right-click: highlight a square, right-drag: arrow</small>
+<script>
+const IMG={"wK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldoaXRlIEtpbmciIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZkZjciLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iI2Y5ZjRlOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q1YzRhNCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODE3MjVkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDUgMTIgSDU1IFYyMiBINjUgVjMxIEg1NSBWNDAgSDQ1IFYzMSBIMzUgVjIyIEg0NSBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMzMzJlMjgiLz48cGF0aCBkPSJNNTAgMzggQzM4IDI1IDIyIDM1IDI2IDQ4IEMyOCA1NSAzOSA2MCAzNyA3MCBINjMgQzYxIDYwIDcyIDU1IDc0IDQ4IEM3OCAzNSA2MiAyNSA1MCAzOCBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMzMzJlMjgiLz48cGF0aCBkPSJNNTAgMzggVjU4IE0zNSA1NyBRNTAgNjIgNjUgNTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "wP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldoaXRlIFBhd24iIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZkZjciLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iI2Y5ZjRlOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q1YzRhNCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODE3MjVkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDMgNDQgUTQzIDU3IDMzIDcwIEg2NyBRNTcgNTcgNTcgNDQgWiIgZmlsbD0idXJsKCN0b25lKSIgc3Ryb2tlPSIjMzMyZTI4Ii8+PGNpcmNsZSBjeD0iNTAiIGN5PSIzMyIgcj0iMTUiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0zOSA1MyBINjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "bK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJsYWNrIEtpbmciIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3MzdmOGIiLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iIzMwMzYzZCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUwNWI2NyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYWNiNWJkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDUgMTIgSDU1IFYyMiBINjUgVjMxIEg1NSBWNDAgSDQ1IFYzMSBIMzUgVjIyIEg0NSBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMxMDE1MWEiLz48cGF0aCBkPSJNNTAgMzggQzM4IDI1IDIyIDM1IDI2IDQ4IEMyOCA1NSAzOSA2MCAzNyA3MCBINjMgQzYxIDYwIDcyIDU1IDc0IDQ4IEM3OCAzNSA2MiAyNSA1MCAzOCBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMxMDE1MWEiLz48cGF0aCBkPSJNNTAgMzggVjU4IE0zNSA1NyBRNTAgNjIgNjUgNTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "bP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJsYWNrIFBhd24iIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3MzdmOGIiLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iIzMwMzYzZCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUwNWI2NyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYWNiNWJkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDMgNDQgUTQzIDU3IDMzIDcwIEg2NyBRNTcgNTcgNTcgNDQgWiIgZmlsbD0idXJsKCN0b25lKSIgc3Ryb2tlPSIjMTAxNTFhIi8+PGNpcmNsZSBjeD0iNTAiIGN5PSIzMyIgcj0iMTUiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0zOSA1MyBINjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+"};
+// Game rules only: what each piece may do. Reads the global `board`.
+function moves(r,c){
+  const p=board[r][c],out=[];
+  if(!p)return out;
+  const side=p[0];
+  const inside=(y,x)=>y>=0&&y<6&&x>=0&&x<3;
+  if(p[1]==="K"){
+    // No check rules: the king may go to any neighbouring square not held by its own side.
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const y=r+dy,x=c+dx;
+      if((dy||dx)&&inside(y,x)&&board[y][x][0]!==side)out.push([y,x]);
+    }
+  }else{
+    const y=r+(side==="w"?-1:1);
+    if(inside(y,c)&&!board[y][c])out.push([y,c]);
+    for(const x of[c-1,c+1])
+      if(inside(y,x)&&board[y][x]&&board[y][x][0]!==side)out.push([y,x]);
+  }
+  return out;
+}
+const hasMove=side=>board.some((row,r)=>row.some((p,c)=>p[0]===side&&moves(r,c).length));
+// State, input and drawing. IMG is injected by build.py.
+let drag=null,rightFrom=null;
+const arrows=new Set(),marks=new Set();
+const NAMES={wK:"White king",wP:"White pawn",bK:"Black king",bP:"Black pawn"};
+let board,turn,selected,last,winner,history;
+function reset(){
+  board=[["","bK",""],["bP","bP","bP"],["","",""],["","",""],["wP","wP","wP"],["","wK",""]];
+  cancelDrag();clearDrawings();turn="w";selected=null;last=null;winner=null;history=[];render();
+}
+const squareEl=(r,c)=>document.querySelector(`.sq[data-r="${r}"][data-c="${c}"]`);
+const legal=(from,r,c)=>moves(...from).some(([y,x])=>y===r&&x===c);
+function makeMove(from,to,animate){
+  const[sr,sc]=from,[r,c]=to;
+  history.push({board:board.map(x=>[...x]),turn,last});
+  const taken=board[r][c];
+  board[r][c]=board[sr][sc];board[sr][sc]="";
+  last=[from,to];selected=null;
+  if(taken[1]==="K")winner=turn;
+  else{
+    turn=turn==="w"?"b":"w";
+    if(!hasMove(turn))winner="draw";
+  }
+  clearDrawings();render();
+  if(animate)slide(from,to);
+}
+// Glide the piece now standing on "to" in from the "from" square.
+function slide(from,to){
+  const img=squareEl(...to).querySelector("img");
+  if(!img)return;
+  const a=squareEl(...from).getBoundingClientRect(),b=squareEl(...to).getBoundingClientRect();
+  img.style.zIndex=2;
+  img.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px)`},{transform:"none"}],{duration:200,easing:"ease-in-out"});
+}
+function squareAt(x,y){
+  const q=document.elementFromPoint(x,y)?.closest(".sq");
+  return q?[+q.dataset.r,+q.dataset.c]:null;
+}
+function cancelDrag(){
+  if(!drag)return;
+  drag.ghost?.remove();drag=null;
+  document.querySelector(".hover")?.classList.remove("hover");
+}
+function clearDrawings(){arrows.clear();marks.clear();drawArrows();}
+function drawArrows(){
+  document.querySelectorAll(".sq").forEach(q=>q.classList.toggle("mark",marks.has(q.dataset.r+q.dataset.c)));
+  document.getElementById("arrows").innerHTML=[...arrows].map(key=>{
+    const[r1,c1,r2,c2]=[...key].map(Number);
+    const x1=c1+.5,y1=r1+.5,x2=c2+.5,y2=r2+.5,len=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/len,uy=(y2-y1)/len;
+    const bx=x2-ux*.38,by=y2-uy*.38;
+    return `<g opacity=".8"><line x1="${x1+ux*.3}" y1="${y1+uy*.3}" x2="${bx}" y2="${by}" stroke="#f5a300" stroke-width=".16"/><polygon fill="#f5a300" points="${x2},${y2} ${bx-uy*.24},${by+ux*.24} ${bx+uy*.24},${by-ux*.24}"/></g>`;
+  }).join("");
+}
+const boardEl=document.getElementById("board");
+boardEl.addEventListener("contextmenu",e=>e.preventDefault());
+boardEl.addEventListener("pointerdown",e=>{
+  const sq=squareAt(e.clientX,e.clientY);
+  if(!sq||e.button!==0||drag)return;
+  clearDrawings();
+  if(winner)return;
+  const[r,c]=sq;
+  if(selected&&legal(selected,r,c))return makeMove(selected,sq,true);
+  if(board[r][c][0]!==turn){selected=null;render();return;}
+  const again=!!selected&&selected[0]===r&&selected[1]===c;
+  selected=sq;render();
+  drag={from:sq,id:e.pointerId,x:e.clientX,y:e.clientY,again,ghost:null};
+});
+boardEl.addEventListener("mousedown",e=>{
+  if(e.button!==2)return;
+  if(drag){cancelDrag();selected=null;render();}
+  else rightFrom=squareAt(e.clientX,e.clientY);
+});
+addEventListener("mouseup",e=>{
+  if(e.button!==2)return;
+  const to=squareAt(e.clientX,e.clientY),from=rightFrom;rightFrom=null;
+  if(!from||!to)return;
+  const toggle=(set,k)=>set.has(k)?set.delete(k):set.add(k);
+  if(from+""===to+"")toggle(marks,""+from[0]+from[1]);
+  else toggle(arrows,[...from,...to].join(""));
+  drawArrows();
+});
+addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  // Left button let go while the right one is still down: no pointerup arrives.
+  if(e.pointerType==="mouse"&&!(e.buttons&1)){cancelDrag();render();return;}
+  if(!drag.ghost){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+    const img=squareEl(...drag.from).querySelector("img"),g=img.cloneNode();
+    const size=img.getBoundingClientRect().width;
+    g.className="ghost";g.style.width=g.style.height=size+"px";
+    document.body.appendChild(g);img.style.opacity=0;drag.ghost=g;
+  }
+  drag.ghost.style.left=e.clientX+"px";drag.ghost.style.top=e.clientY+"px";
+  document.querySelector(".hover")?.classList.remove("hover");
+  const sq=squareAt(e.clientX,e.clientY);
+  if(sq)squareEl(...sq).classList.add("hover");
+});
+addEventListener("pointerup",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const{from,ghost,again}=drag,to=squareAt(e.clientX,e.clientY);
+  cancelDrag();
+  if(ghost&&to&&legal(from,...to))return makeMove(from,to,false);
+  if(!ghost&&again)selected=null;
+  render();
+});
+addEventListener("pointercancel",()=>{if(drag){cancelDrag();render();}});
+function render(){
+  const el=document.getElementById("board");el.innerHTML="";
+  const targets=selected?moves(...selected):[];
+  const at=(list,r,c)=>list.some(([y,x])=>y===r&&x===c);
+  board.forEach((row,r)=>row.forEach((p,c)=>{
+    const b=document.createElement("button");
+    b.className="sq"+((r+c)%2?" dark":"");
+    b.dataset.r=r;b.dataset.c=c;
+    b.setAttribute("aria-label",(p?NAMES[p]:"Empty")+" at "+"abc"[c]+(6-r));
+    if(last&&at(last,r,c))b.classList.add("last");
+    if(selected&&selected[0]===r&&selected[1]===c)b.classList.add("sel");
+    if(at(targets,r,c))b.classList.add(p?"capture":"move");
+    if(p){const i=document.createElement("img");i.src=IMG[p];i.alt="";b.appendChild(i);}
+    // Keyboard only: mouse and touch are handled by the pointer events above.
+    b.onclick=e=>{
+      if(e.detail||winner)return;
+      if(selected&&legal(selected,r,c))makeMove(selected,[r,c],true);
+      else{selected=p[0]===turn?[r,c]:null;render();}
+    };
+    el.appendChild(b);
+  }));
+  drawArrows();
+  const name=s=>s==="w"?"White":"Black";
+  document.getElementById("status").textContent=
+    winner==="draw"?"Draw: no moves left":winner?name(winner)+" wins: king captured!":name(turn)+" to move";
+  document.getElementById("undo").disabled=!history.length;
+}
+document.getElementById("undo").onclick=()=>{
+  const s=history.pop();if(!s)return;
+  const[from,to]=last;
+  cancelDrag();clearDrawings();
+  ({board,turn,last}=s);selected=null;winner=null;render();
+  slide(to,from);
+};
+document.getElementById("restart").onclick=reset;
+reset();
+</script></body></html>
