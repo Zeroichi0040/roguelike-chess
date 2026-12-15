@@ -19,3 +19,5 @@ function moves(r,c){
   return out;
 }
 const hasMove=side=>board.some((row,r)=>row.some((p,c)=>p[0]===side&&moves(r,c).length));
+// Row a pawn must reach to win the game.
+const goalRow=side=>side==="w"?0:5;

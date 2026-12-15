@@ -5,8 +5,10 @@
 /*STYLE*/</style></head><body>
 <h1>Mini Chess 3&times;6</h1>
 <div id="status" aria-live="polite"></div>
+<div id="timerrow"><span id="timer"></span><label>Seconds per side <input id="secs" type="number" min="5" max="600" value="30"></label></div>
 <div id="wrap"><div id="board"></div><svg id="arrows" viewBox="0 0 3 6"></svg></div>
-<div><button class="ctl" id="undo">Undo</button> <button class="ctl" id="restart">Restart</button></div>
-<small>Right-click: highlight a square, right-drag: arrow</small>
+<div id="cards"></div>
+<div><button class="ctl" id="ready">Ready</button> <button class="ctl" id="clear">Clear all</button> <button class="ctl" id="undo">Undo</button> <button class="ctl" id="restart">Restart</button></div>
+<small id="hint"></small>
 <script>
 /*SCRIPT*/</script></body></html>
