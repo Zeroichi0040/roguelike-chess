@@ -25,7 +25,7 @@ def start(g):
     assert g.inner_text("#status") == "White to move"
 
 def setup(g, rows, turn="w"):
-    g.evaluate("([r,t])=>{board=r;turn=t;winner=null;phase='play';render()}", [rows, turn])
+    g.evaluate("([r,t])=>{game.board=r;game.turn=t;game.winner=null;phase='play';render()}", [rows, turn])
 
 def test_rules(p):
     b = p.chromium.launch(); g = new_page(b)
@@ -54,7 +54,7 @@ def test_rules(p):
     mv((4, 0), (5, 0)); assert st() == "Black wins: pawn reached the end!", st()
     # draw when the last pawns are gone
     setup(g, [["", "bK", ""], E, ["", "bP", ""], ["", "wK", ""], E, E])
-    mv((3, 1), (2, 1)); assert st() == "Draw: no pawns left", st()
+    mv((3, 1), (2, 1)); assert st() == "Draw: only kings left", st()
     g.click("#restart"); assert st() == "White: arrange your pieces"
     assert not g.errs, g.errs
     b.close()
@@ -69,10 +69,10 @@ def test_controls(p):
         g.mouse.move(*xy(*a)); g.mouse.down(button=button); g.mouse.move(*xy(*z), steps=6); g.mouse.up(button=button)
     ev = g.evaluate
     drag((4, 1), (3, 1)); assert st() == "Black to move"
-    drag((1, 0), (4, 0)); assert st() == "Black to move" and ev("board[1][0]") == "bP"  # illegal drop
+    drag((1, 0), (4, 0)); assert st() == "Black to move" and ev("game.board[1][0]") == "bP"  # illegal drop
     g.mouse.move(*xy(1, 0)); g.mouse.down(); g.mouse.move(2, 2, steps=4); g.mouse.up()
-    assert ev("board[1][0]") == "bP" and g.locator(".ghost").count() == 0
-    drag((4, 0), (3, 0)); assert ev("board[4][0]") == "wP"  # not White's turn
+    assert ev("game.board[1][0]") == "bP" and g.locator(".ghost").count() == 0
+    drag((4, 0), (3, 0)); assert ev("game.board[4][0]") == "wP"  # not White's turn
     click(1, 0); click(2, 0); assert st() == "White to move"
     assert ev("document.getAnimations().length") == 1
     drag((5, 1), (2, 2), "right"); g.mouse.click(*xy(3, 2), button="right")
@@ -106,11 +106,13 @@ def test_prep(p):
     st = lambda: g.inner_text("#status")
     ev = g.evaluate
     assert st() == "White: arrange your pieces" and g.locator("#cards").is_visible()
+    assert g.inner_text("#title") == "Mini Chess 3\u00d76" and g.title() == "Mini Chess 3x6"
+    assert g.locator("#cards .card").count() == ev("Object.keys(PIECES).length")  # cards follow the registry
     assert re.fullmatch(r"\d:\d\d", g.inner_text("#timer")) and g.input_value("#secs") == "30"
     assert g.locator(card("K")).is_disabled() and g.locator(card("P")).is_disabled()  # classic layout is full
     assert g.locator(".sq.dim").count() == 12 and g.locator("#undo").is_hidden()
     g.click("#clear")
-    assert ev("board[4].concat(board[5]).every(p=>p==='')") and ev("board[0][1]") == "bK"
+    assert ev("game.board[4].concat(game.board[5]).every(p=>p==='')") and ev("game.board[0][1]") == "bK"
     assert g.locator("#ready").is_disabled() and g.inner_text(card("P") + " .cnt") == "\u00d73"
     # card hover grows, selecting highlights, leaving shrinks but keeps the highlight
     scale = lambda: ev("new DOMMatrix(getComputedStyle(document.querySelector('#cards .card[data-t=\"P\"]')).transform).a")
@@ -122,30 +124,30 @@ def test_prep(p):
     for r, c in [(2, 0), (1, 0), (0, 0)]:
         g.hover(cell(r, c)); assert g.locator(".pv.bad").count() == 1, (r, c)
     for c in range(3): g.click(cell(4, c))
-    assert ev("board[4].join()") == "wP,wP,wP"
+    assert ev("game.board[4].join()") == "wP,wP,wP"
     assert g.locator(card("P")).is_disabled() and g.locator(".card.sel").count() == 0
-    g.hover(cell(4, 1)); g.click(cell(4, 0), button="right"); assert ev("board[4][0]") == ""
+    g.hover(cell(4, 1)); g.click(cell(4, 0), button="right"); assert ev("game.board[4][0]") == ""
     assert g.inner_text(card("P") + " .cnt") == "\u00d71" and not g.locator(card("P")).is_disabled()
     g.click(card("P")); g.keyboard.press("Escape"); assert g.locator(".card.sel").count() == 0
-    g.click(card("K")); g.click(cell(5, 1)); assert ev("board[5][1]") == "wK" and g.locator("#ready").is_enabled()
+    g.click(card("K")); g.click(cell(5, 1)); assert ev("game.board[5][1]") == "wK" and g.locator("#ready").is_enabled()
     g.click("#ready")
     assert st() == "Black: arrange your pieces" and g.get_attribute("#cards", "data-side") == "b"
     assert g.locator(".sq.dim").count() == 12
-    g.click("#clear"); assert ev("board[0].concat(board[1]).every(p=>p==='')") and ev("board[5][1]") == "wK"
+    g.click("#clear"); assert ev("game.board[0].concat(game.board[1]).every(p=>p==='')") and ev("game.board[5][1]") == "wK"
     # time running out with no king auto-places it and starts the game
     ev("deadline=Date.now()-1"); g.wait_for_timeout(600)
-    assert st() == "White to move" and ev("board[0][1]") == "bK"
+    assert st() == "White to move" and ev("game.board[0][1]") == "bK"
     # the layout is restored for the next game, and survives a reload
     g.click("#restart"); assert st() == "White: arrange your pieces"
-    assert ev("JSON.stringify(board)") == ev("JSON.stringify(layout)") and ev("board[4][0]") == "" and ev("board[4][1]") == "wP"
+    assert ev("JSON.stringify(game.board)") == ev("JSON.stringify(layout)") and ev("game.board[4][0]") == "" and ev("game.board[4][1]") == "wP"
     g.fill("#secs", "45"); g.locator("#secs").evaluate("e=>e.blur()")
-    g.reload(); assert g.input_value("#secs") == "45" and ev("board[4][0]") == "" and ev("board[0][1]") == "bK"
-    assert ev("board[1].every(p=>p==='')")
+    g.reload(); assert g.input_value("#secs") == "45" and ev("game.board[4][0]") == "" and ev("game.board[0][1]") == "bK"
+    assert ev("game.board[1].every(p=>p==='')")
     assert not g.errs, g.errs
     # on touch, tapping a placed piece (no card selected) removes it
     t = new_page(b, has_touch=True)
-    t.tap(cell(4, 0)); assert t.evaluate("board[4][0]") == ""
-    t.tap(card("P")); t.tap(cell(4, 0)); assert t.evaluate("board[4][0]") == "wP"
+    t.tap(cell(4, 0)); assert t.evaluate("game.board[4][0]") == ""
+    t.tap(card("P")); t.tap(cell(4, 0)); assert t.evaluate("game.board[4][0]") == "wP"
     b.close()
 
 with sync_playwright() as p:

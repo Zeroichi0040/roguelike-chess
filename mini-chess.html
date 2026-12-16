@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mini Chess 3x6</title>
+<title>Mini Chess</title>
 <style>
 [hidden]{display:none!important}
-:root{--s:min(28vw,8.5vh,88px)}
+:root{--s:min(calc(84vw / var(--cols,3)),calc(51vh / var(--rows,6)),88px)}
 *{box-sizing:border-box}
 body{user-select:none;-webkit-user-select:none;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 16px;background:#262421;color:#eee;font-family:system-ui,sans-serif}
 h1{font-size:1.2rem;margin:0}
 #status{font-size:1.1rem;font-weight:600;min-height:1.4em}
-#board{display:grid;grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(6,var(--s));border:4px solid #555}
+#board{display:grid;grid-template-columns:repeat(var(--cols,3),var(--s));grid-template-rows:repeat(var(--rows,6),var(--s));border:4px solid #555}
 .sq{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:0;padding:0;position:relative;background:#f0d9b5;cursor:pointer}
 .sq.dark{background:#b58863}
 .sq.last{box-shadow:inset 0 0 0 100px rgba(155,199,0,.35)}
@@ -33,7 +33,7 @@ small{color:#999;font-size:.7rem}
 .sq .pv{opacity:.55;z-index:1}
 .sq .pv.bad{filter:sepia(1) saturate(14) hue-rotate(-68deg) brightness(.9)}
 .sq.pv-bad{background-image:linear-gradient(rgba(220,50,40,.45),rgba(220,50,40,.45))}
-#cards{display:flex;gap:12px;justify-content:center}
+#cards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .card{display:flex;flex-direction:column;width:calc(var(--s)*1.15);height:calc(var(--s)*1.35);padding:0;border:2px solid #4a4742;border-radius:8px;background:#35322e;color:#eee;font:inherit;cursor:pointer;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}
 .cname{flex:0 0 20%;display:flex;align-items:center;justify-content:center;font-size:.7rem;background:#2b2926}
 .cicon{flex:1 1 80%;position:relative;min-height:0}
@@ -43,44 +43,120 @@ small{color:#999;font-size:.7rem}
 .card.sel{background:#3f5a33;border-color:#9bc53d;box-shadow:0 0 10px rgba(155,197,61,.5)}
 .card:disabled{opacity:.35;cursor:default}
 </style></head><body>
-<h1>Mini Chess 3&times;6</h1>
+<h1 id="title">Mini Chess</h1>
 <div id="status" aria-live="polite"></div>
 <div id="timerrow"><span id="timer"></span><label>Seconds per side <input id="secs" type="number" min="5" max="600" value="30"></label></div>
-<div id="wrap"><div id="board"></div><svg id="arrows" viewBox="0 0 3 6"></svg></div>
+<div id="wrap"><div id="board"></div><svg id="arrows"></svg></div>
 <div id="cards"></div>
 <div><button class="ctl" id="ready">Ready</button> <button class="ctl" id="clear">Clear all</button> <button class="ctl" id="undo">Undo</button> <button class="ctl" id="restart">Restart</button></div>
 <small id="hint"></small>
 <script>
-const IMG={"wK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldoaXRlIEtpbmciIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZkZjciLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iI2Y5ZjRlOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q1YzRhNCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODE3MjVkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDUgMTIgSDU1IFYyMiBINjUgVjMxIEg1NSBWNDAgSDQ1IFYzMSBIMzUgVjIyIEg0NSBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMzMzJlMjgiLz48cGF0aCBkPSJNNTAgMzggQzM4IDI1IDIyIDM1IDI2IDQ4IEMyOCA1NSAzOSA2MCAzNyA3MCBINjMgQzYxIDYwIDcyIDU1IDc0IDQ4IEM3OCAzNSA2MiAyNSA1MCAzOCBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMzMzJlMjgiLz48cGF0aCBkPSJNNTAgMzggVjU4IE0zNSA1NyBRNTAgNjIgNjUgNTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "wP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldoaXRlIFBhd24iIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZkZjciLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iI2Y5ZjRlOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q1YzRhNCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODE3MjVkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDMgNDQgUTQzIDU3IDMzIDcwIEg2NyBRNTcgNTcgNTcgNDQgWiIgZmlsbD0idXJsKCN0b25lKSIgc3Ryb2tlPSIjMzMyZTI4Ii8+PGNpcmNsZSBjeD0iNTAiIGN5PSIzMyIgcj0iMTUiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0zOSA1MyBINjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "bK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJsYWNrIEtpbmciIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3MzdmOGIiLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iIzMwMzYzZCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUwNWI2NyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYWNiNWJkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDUgMTIgSDU1IFYyMiBINjUgVjMxIEg1NSBWNDAgSDQ1IFYzMSBIMzUgVjIyIEg0NSBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMxMDE1MWEiLz48cGF0aCBkPSJNNTAgMzggQzM4IDI1IDIyIDM1IDI2IDQ4IEMyOCA1NSAzOSA2MCAzNyA3MCBINjMgQzYxIDYwIDcyIDU1IDc0IDQ4IEM3OCAzNSA2MiAyNSA1MCAzOCBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMxMDE1MWEiLz48cGF0aCBkPSJNNTAgMzggVjU4IE0zNSA1NyBRNTAgNjIgNjUgNTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "bP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJsYWNrIFBhd24iIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3MzdmOGIiLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iIzMwMzYzZCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUwNWI2NyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYWNiNWJkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDMgNDQgUTQzIDU3IDMzIDcwIEg2NyBRNTcgNTcgNTcgNDQgWiIgZmlsbD0idXJsKCN0b25lKSIgc3Ryb2tlPSIjMTAxNTFhIi8+PGNpcmNsZSBjeD0iNTAiIGN5PSIzMyIgcj0iMTUiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0zOSA1MyBINjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+"};
-// Game rules only: what each piece may do. Reads the global `board`.
-function moves(r,c){
-  const p=board[r][c],out=[];
-  if(!p)return out;
-  const side=p[0];
-  const inside=(y,x)=>y>=0&&y<6&&x>=0&&x<3;
-  if(p[1]==="K"){
-    // No check rules: the king may go to any neighbouring square not held by its own side.
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-      const y=r+dy,x=c+dx;
-      if((dy||dx)&&inside(y,x)&&board[y][x][0]!==side)out.push([y,x]);
-    }
-  }else{
-    const y=r+(side==="w"?-1:1);
-    if(inside(y,c)&&!board[y][c])out.push([y,c]);
-    for(const x of[c-1,c+1])
-      if(inside(y,x)&&board[y][x]&&board[y][x][0]!==side)out.push([y,x]);
-  }
-  return out;
+const IMG={"white-king": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldoaXRlIEtpbmciIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZkZjciLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iI2Y5ZjRlOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q1YzRhNCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODE3MjVkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDUgMTIgSDU1IFYyMiBINjUgVjMxIEg1NSBWNDAgSDQ1IFYzMSBIMzUgVjIyIEg0NSBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMzMzJlMjgiLz48cGF0aCBkPSJNNTAgMzggQzM4IDI1IDIyIDM1IDI2IDQ4IEMyOCA1NSAzOSA2MCAzNyA3MCBINjMgQzYxIDYwIDcyIDU1IDc0IDQ4IEM3OCAzNSA2MiAyNSA1MCAzOCBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMzMzJlMjgiLz48cGF0aCBkPSJNNTAgMzggVjU4IE0zNSA1NyBRNTAgNjIgNjUgNTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "black-king": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJsYWNrIEtpbmciIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3MzdmOGIiLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iIzMwMzYzZCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUwNWI2NyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYWNiNWJkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDUgMTIgSDU1IFYyMiBINjUgVjMxIEg1NSBWNDAgSDQ1IFYzMSBIMzUgVjIyIEg0NSBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMxMDE1MWEiLz48cGF0aCBkPSJNNTAgMzggQzM4IDI1IDIyIDM1IDI2IDQ4IEMyOCA1NSAzOSA2MCAzNyA3MCBINjMgQzYxIDYwIDcyIDU1IDc0IDQ4IEM3OCAzNSA2MiAyNSA1MCAzOCBaIiBmaWxsPSJ1cmwoI3RvbmUpIiBzdHJva2U9IiMxMDE1MWEiLz48cGF0aCBkPSJNNTAgMzggVjU4IE0zNSA1NyBRNTAgNjIgNjUgNTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "white-pawn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IldoaXRlIFBhd24iIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZkZjciLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iI2Y5ZjRlOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q1YzRhNCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODE3MjVkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDMgNDQgUTQzIDU3IDMzIDcwIEg2NyBRNTcgNTcgNTcgNDQgWiIgZmlsbD0idXJsKCN0b25lKSIgc3Ryb2tlPSIjMzMyZTI4Ii8+PGNpcmNsZSBjeD0iNTAiIGN5PSIzMyIgcj0iMTUiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzMzMmUyOCIvPjxwYXRoIGQ9Ik0zOSA1MyBINjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgxNzI1ZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+", "black-pawn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJsYWNrIFBhd24iIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0idG9uZSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3MzdmOGIiLz48c3RvcCBvZmZzZXQ9Ii4zNiIgc3RvcC1jb2xvcj0iIzMwMzYzZCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUwNWI2NyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zMCA2OCBRMzAgNzUgMjAgNzkgTDE3IDg4IFE1MCA5MyA4MyA4OCBMODAgNzkgUTcwIDc1IDcwIDY4IFoiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0yMiA4MCBRNTAgODUgNzggODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI5IDcwIEg3MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYWNiNWJkIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNDMgNDQgUTQzIDU3IDMzIDcwIEg2NyBRNTcgNTcgNTcgNDQgWiIgZmlsbD0idXJsKCN0b25lKSIgc3Ryb2tlPSIjMTAxNTFhIi8+PGNpcmNsZSBjeD0iNTAiIGN5PSIzMyIgcj0iMTUiIGZpbGw9InVybCgjdG9uZSkiIHN0cm9rZT0iIzEwMTUxYSIvPjxwYXRoIGQ9Ik0zOSA1MyBINjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FjYjViZCIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+"};
+// Pure game rules: no DOM, no globals except the constants below. Every function takes the
+// board or game it works on. A board is ROWS arrays of COLS strings: "" is empty, anything
+// else is side + piece type ("wK" is the white king, "bP" the black pawn).
+
+// ---- board ----
+const ROWS=6,COLS=3,SETUP_ROWS=2;
+const range=(a,b)=>Array.from({length:b-a},(_,i)=>a+i);
+const ZONE={w:range(ROWS-SETUP_ROWS,ROWS),b:range(0,SETUP_ROWS)}; // rows each side may arrange in
+const inside=(y,x)=>y>=0&&y<ROWS&&x>=0&&x<COLS;
+const otherSide=side=>side==="w"?"b":"w";
+const goalRow=side=>side==="w"?0:ROWS-1; // row a pawn must reach to win
+const emptyBoard=()=>Array.from({length:ROWS},()=>Array(COLS).fill(""));
+const cloneBoard=b=>b.map(r=>[...r]);
+const countPieces=(board,piece)=>board.reduce((n,row)=>n+row.filter(p=>p===piece).length,0);
+
+// ---- pieces ----
+// One entry per piece type. To add a piece: add it here, with its moves, and put
+// white-<icon>.svg and black-<icon>.svg in assets/pieces/. The cards, the layout check
+// and the icon bundling all read this table.
+//   count: how many each side may deploy.
+//   moves(board,r,c,side): every square the piece on (r,c) may move to or capture on.
+const PIECES={
+  K:{name:"King",icon:"king",count:1,
+    // Any neighbouring square not held by its own side. There are no check rules.
+    moves(board,r,c,side){
+      const out=[];
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const y=r+dy,x=c+dx;
+        if((dy||dx)&&inside(y,x)&&board[y][x][0]!==side)out.push([y,x]);
+      }
+      return out;
+    }},
+  P:{name:"Pawn",icon:"pawn",count:3,
+    // One square straight ahead if empty, one square diagonally ahead to capture.
+    moves(board,r,c,side){
+      const out=[],y=r+(side==="w"?-1:1);
+      if(inside(y,c)&&!board[y][c])out.push([y,c]);
+      for(const x of[c-1,c+1])
+        if(inside(y,x)&&board[y][x]&&board[y][x][0]!==side)out.push([y,x]);
+      return out;
+    }}
+};
+function legalMoves(board,r,c){
+  const p=board[r][c];
+  return p?PIECES[p[1]].moves(board,r,c,p[0]):[];
 }
-const hasMove=side=>board.some((row,r)=>row.some((p,c)=>p[0]===side&&moves(r,c).length));
-// Row a pawn must reach to win the game.
-const goalRow=side=>side==="w"?0:5;
-// State, input and drawing. IMG is injected by build.py.
-const NAMES={wK:"White king",wP:"White pawn",bK:"Black king",bP:"Black pawn"};
-const CARD_NAMES={K:"King",P:"Pawn"};
-const ROSTER={K:1,P:3};        // what each side may deploy
-const ZONE={w:[4,5],b:[0,1]};  // rows each side may arrange in
-const CLASSIC=[["","bK",""],["bP","bP","bP"],["","",""],["","",""],["wP","wP","wP"],["","wK",""]];
+const hasMove=(board,side)=>board.some((row,r)=>row.some((p,c)=>p[0]===side&&legalMoves(board,r,c).length>0));
+
+// The default arrangement: king on the back row, pawns across the second row.
+function classicLayout(){
+  const b=emptyBoard(),mid=Math.floor(COLS/2);
+  b[0][mid]="bK";b[ROWS-1][mid]="wK";
+  for(let c=0;c<Math.min(PIECES.P.count,COLS);c++){b[1][c]="bP";b[ROWS-2][c]="wP";}
+  return b;
+}
+
+// ---- win and draw rules ----
+// Checked in order after every move and once when play starts; the first one that answers
+// ends the game. check(ctx) returns {winner:"w"|"b"|"draw",reason} or null. ctx holds:
+//   board, next (side to move), side (who just moved, "" at the start),
+//   moved and captured (piece codes, "" if none), to ([row,col] or null).
+// A different rule list can be passed to startResult and playMove (for example per run).
+const win=(side,reason)=>({winner:side,reason});
+const draw=reason=>({winner:"draw",reason});
+const RULES=[
+  {id:"king-capture",check:c=>c.captured[1]==="K"?win(c.side,"king captured"):null},
+  {id:"pawn-race",check:c=>c.moved[1]==="P"&&c.to&&c.to[0]===goalRow(c.side)?win(c.side,"pawn reached the end"):null},
+  {id:"only-kings",check:c=>c.board.every(row=>row.every(p=>!p||p[1]==="K"))?draw("only kings left"):null},
+  {id:"no-moves",check:c=>!hasMove(c.board,c.next)?draw("no moves left"):null}
+];
+function checkResult(ctx,rules=RULES){
+  for(const rule of rules){const res=rule.check(ctx);if(res)return res;}
+  return null;
+}
+
+// ---- game state ----
+// game: {board, turn, last, winner (null|"w"|"b"|"draw"), reason, history}
+const newGame=board=>({board:cloneBoard(board),turn:"w",last:null,winner:null,reason:"",history:[]});
+// Everything Undo restores. Extend this if the game gains more state.
+const snapshot=g=>({board:cloneBoard(g.board),turn:g.turn,last:g.last});
+// Run the rules on the starting position (an empty or stuck setup can end the game at once).
+function startResult(g,rules=RULES){
+  const res=checkResult({board:g.board,next:g.turn,side:"",moved:"",captured:"",to:null},rules);
+  g.winner=res?res.winner:null;g.reason=res?res.reason:"";
+}
+// Play the move [from]->[to] for the side to move. The caller has checked it is legal.
+function playMove(g,from,to,rules=RULES){
+  g.history.push(snapshot(g));
+  const[sr,sc]=from,[r,c]=to,side=g.turn,moved=g.board[sr][sc],captured=g.board[r][c];
+  g.board[r][c]=moved;g.board[sr][sc]="";
+  g.last=[from,to];
+  const next=otherSide(side);
+  const res=checkResult({board:g.board,next,side,moved,captured,to},rules);
+  if(res){g.winner=res.winner;g.reason=res.reason;}
+  if(!res||res.winner==="draw")g.turn=next;
+}
+// Take back the last move. Returns that move as [from,to], or null if there is none.
+function undoMove(g){
+  const s=g.history.pop();
+  if(!s)return null;
+  const undone=g.last;
+  Object.assign(g,s,{winner:null,reason:""});
+  return undone;
+}
+// State, input and drawing. IMG is injected by build.py; board, pieces and rules come from rules.js.
 const LAYOUT_KEY="roguelike-chess-layout",SECS_KEY="roguelike-chess-secs";
 const store={
   get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
@@ -88,33 +164,42 @@ const store={
 };
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),cardsEl=$("cards"),timerEl=$("timer"),secsEl=$("secs");
+const iconSrc=p=>IMG[(p[0]==="w"?"white":"black")+"-"+PIECES[p[1]].icon];
+const pieceName=p=>(p[0]==="w"?"White ":"Black ")+PIECES[p[1]].name.toLowerCase();
+const COL_NAMES="abcdefghijklmnopqrstuvwxyz";
+// The board size comes from ROWS and COLS in rules.js; the page just follows it.
+document.documentElement.style.setProperty("--cols",COLS);
+document.documentElement.style.setProperty("--rows",ROWS);
+$("arrows").setAttribute("viewBox","0 0 "+COLS+" "+ROWS);
+document.title="Mini Chess "+COLS+"x"+ROWS;
+$("title").textContent="Mini Chess "+COLS+"\u00d7"+ROWS;
 let drag=null,rightFrom=null;
 const arrows=new Set(),marks=new Set();
-let board,turn,selected,last,winner,reason,history;
+let game,selected=null;
 let phase="prep",prepSide="w",deadline=0,timerId=null,cardSel=null,hoverCell=null;
 
 function validLayout(b){
-  if(!Array.isArray(b)||b.length!==6)return false;
+  if(!Array.isArray(b)||b.length!==ROWS)return false;
   const cnt={};
-  for(let r=0;r<6;r++){
-    if(!Array.isArray(b[r])||b[r].length!==3)return false;
+  for(let r=0;r<ROWS;r++){
+    if(!Array.isArray(b[r])||b[r].length!==COLS)return false;
     for(const p of b[r]){
       if(p==="")continue;
-      if(typeof p!=="string"||!/^[wb][KP]$/.test(p)||!ZONE[p[0]].includes(r))return false;
+      if(typeof p!=="string"||!/^[wb][A-Z]$/.test(p)||!PIECES[p[1]]||!ZONE[p[0]].includes(r))return false;
       cnt[p]=(cnt[p]||0)+1;
-      if(cnt[p]>ROSTER[p[1]])return false;
+      if(cnt[p]>PIECES[p[1]].count)return false;
     }
   }
   return true;
 }
 function loadLayout(){
   try{const b=JSON.parse(store.get(LAYOUT_KEY));if(validLayout(b))return b;}catch(e){}
-  return CLASSIC.map(r=>[...r]);
+  return classicLayout();
 }
 let layout=loadLayout(); // the arrangement the last round started with
-const countOf=(side,t)=>board.reduce((n,row)=>n+row.filter(p=>p===side+t).length,0);
+const countOf=(side,t)=>countPieces(game.board,side+t);
 const hasKing=side=>countOf(side,"K")>0;
-const canPlace=(r,c)=>ZONE[prepSide].includes(r)&&board[r][c]==="";
+const canPlace=(r,c)=>ZONE[prepSide].includes(r)&&game.board[r][c]==="";
 
 // ---- preparation phase ----
 function secs(){const n=Math.round(+secsEl.value);return n>=5&&n<=600?n:30;}
@@ -131,10 +216,10 @@ function startPrep(side){
   render();
 }
 function autoKing(side){
-  const home=side==="w"?5:0;
-  const cells=[[home,1],...ZONE[side].flatMap(r=>[0,1,2].map(c=>[r,c]))];
-  const[r,c]=cells.find(([y,x])=>board[y][x]==="");
-  board[r][c]=side+"K";
+  const home=side==="w"?ROWS-1:0;
+  const cells=[[home,Math.floor(COLS/2)],...ZONE[side].flatMap(r=>range(0,COLS).map(c=>[r,c]))];
+  const[r,c]=cells.find(([y,x])=>game.board[y][x]==="");
+  game.board[r][c]=side+"K";
 }
 function finishPrep(timeout){
   if(phase!=="prep")return;
@@ -147,28 +232,29 @@ function finishPrep(timeout){
 }
 function startPlay(){
   phase="play";
-  layout=board.map(r=>[...r]);
+  layout=cloneBoard(game.board);
   store.set(LAYOUT_KEY,JSON.stringify(layout));
-  turn="w";selected=null;last=null;winner=null;reason="";history=[];cardSel=null;hoverCell=null;
-  endIfDone();render();
+  Object.assign(game,{turn:"w",last:null,winner:null,reason:"",history:[]});
+  selected=null;cardSel=null;hoverCell=null;
+  startResult(game);render();
 }
 function place(r,c){
   if(!cardSel||!canPlace(r,c))return;
-  board[r][c]=prepSide+cardSel;
+  game.board[r][c]=prepSide+cardSel;
   render();
 }
 function removeAt(r,c){
-  if(phase==="prep"&&ZONE[prepSide].includes(r)&&board[r][c]){board[r][c]="";render();}
+  if(phase==="prep"&&ZONE[prepSide].includes(r)&&game.board[r][c]){game.board[r][c]="";render();}
 }
 function renderCards(){
   cardsEl.dataset.side=prepSide;
   cardsEl.querySelectorAll(".card").forEach(b=>{
-    const t=b.dataset.t,left=ROSTER[t]-countOf(prepSide,t);
+    const t=b.dataset.t,left=PIECES[t].count-countOf(prepSide,t);
     if(left<=0&&cardSel===t)cardSel=null;
     b.disabled=left<=0;
     b.classList.toggle("sel",cardSel===t);
     b.querySelector(".cnt").textContent="\u00d7"+left;
-    b.querySelector("img").src=IMG[prepSide+t];
+    b.querySelector("img").src=iconSrc(prepSide+t);
   });
 }
 function updatePreview(){
@@ -178,14 +264,14 @@ function updatePreview(){
   const[r,c]=hoverCell,el=squareEl(r,c);
   if(!el)return;
   const ok=canPlace(r,c),img=document.createElement("img");
-  img.src=IMG[prepSide+cardSel];img.alt="";img.className="pv"+(ok?"":" bad");
+  img.src=iconSrc(prepSide+cardSel);img.alt="";img.className="pv"+(ok?"":" bad");
   el.appendChild(img);
   if(!ok)el.classList.add("pv-bad");
 }
-for(const t of ["K","P"]){
+for(const t of Object.keys(PIECES)){
   const b=document.createElement("button");
   b.className="card";b.dataset.t=t;
-  b.innerHTML='<span class="cname">'+CARD_NAMES[t]+'</span><span class="cicon"><img alt=""><b class="cnt"></b></span>';
+  b.innerHTML='<span class="cname">'+PIECES[t].name+'</span><span class="cicon"><img alt=""><b class="cnt"></b></span>';
   b.onclick=()=>{cardSel=cardSel===t?null:t;renderCards();updatePreview();};
   cardsEl.appendChild(b);
 }
@@ -195,7 +281,7 @@ addEventListener("keydown",e=>{
 $("ready").onclick=()=>finishPrep(false);
 $("clear").onclick=()=>{
   if(phase!=="prep")return;
-  for(const r of ZONE[prepSide])for(let c=0;c<3;c++)board[r][c]="";
+  for(const r of ZONE[prepSide])for(let c=0;c<COLS;c++)game.board[r][c]="";
   render();
 };
 secsEl.value=store.get(SECS_KEY)||30;
@@ -205,30 +291,15 @@ secsEl.onchange=()=>{secsEl.value=secs();store.set(SECS_KEY,secsEl.value);};
 // ---- playing ----
 // New game: restore the last layout and start White's preparation.
 function reset(){
-  board=layout.map(r=>[...r]);
-  cancelDrag();clearDrawings();turn="w";selected=null;last=null;winner=null;reason="";history=[];
+  game=newGame(layout);
+  cancelDrag();clearDrawings();selected=null;
   startPrep("w");
 }
-// Draws, checked after every move and at the start of play.
-function endIfDone(){
-  if(!board.some(row=>row.some(p=>p[1]==="P"))){winner="draw";reason="no pawns left";return;}
-  if(!hasMove(turn)){winner="draw";reason="no moves left";}
-}
 const squareEl=(r,c)=>document.querySelector(`.sq[data-r="${r}"][data-c="${c}"]`);
-const legal=(from,r,c)=>moves(...from).some(([y,x])=>y===r&&x===c);
+const legal=(from,r,c)=>legalMoves(game.board,...from).some(([y,x])=>y===r&&x===c);
 function makeMove(from,to,animate){
-  const[sr,sc]=from,[r,c]=to;
-  history.push({board:board.map(x=>[...x]),turn,last});
-  const taken=board[r][c],moving=board[sr][sc];
-  board[r][c]=moving;board[sr][sc]="";
-  last=[from,to];selected=null;
-  if(taken[1]==="K"){winner=turn;reason="king captured";}
-  else if(moving[1]==="P"&&r===goalRow(turn)){winner=turn;reason="pawn reached the end";}
-  else{
-    turn=turn==="w"?"b":"w";
-    endIfDone();
-  }
-  clearDrawings();render();
+  playMove(game,from,to);
+  selected=null;clearDrawings();render();
   if(animate)slide(from,to);
 }
 // Glide the piece now standing on "to" in from the "from" square.
@@ -250,9 +321,9 @@ function cancelDrag(){
 }
 function clearDrawings(){arrows.clear();marks.clear();drawArrows();}
 function drawArrows(){
-  document.querySelectorAll(".sq").forEach(q=>q.classList.toggle("mark",marks.has(q.dataset.r+q.dataset.c)));
-  document.getElementById("arrows").innerHTML=[...arrows].map(key=>{
-    const[r1,c1,r2,c2]=[...key].map(Number);
+  document.querySelectorAll(".sq").forEach(q=>q.classList.toggle("mark",marks.has(q.dataset.r+","+q.dataset.c)));
+  $("arrows").innerHTML=[...arrows].map(key=>{
+    const[r1,c1,r2,c2]=key.split(",").map(Number);
     const x1=c1+.5,y1=r1+.5,x2=c2+.5,y2=r2+.5,len=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/len,uy=(y2-y1)/len;
     const bx=x2-ux*.38,by=y2-uy*.38;
     return `<g opacity=".8"><line x1="${x1+ux*.3}" y1="${y1+uy*.3}" x2="${bx}" y2="${by}" stroke="#f5a300" stroke-width=".16"/><polygon fill="#f5a300" points="${x2},${y2} ${bx-uy*.24},${by+ux*.24} ${bx+uy*.24},${by-ux*.24}"/></g>`;
@@ -268,10 +339,10 @@ boardEl.addEventListener("pointerdown",e=>{
     return;
   }
   clearDrawings();
-  if(winner)return;
+  if(game.winner)return;
   const[r,c]=sq;
   if(selected&&legal(selected,r,c))return makeMove(selected,sq,true);
-  if(board[r][c][0]!==turn){selected=null;render();return;}
+  if(game.board[r][c][0]!==game.turn){selected=null;render();return;}
   const again=!!selected&&selected[0]===r&&selected[1]===c;
   selected=sq;render();
   drag={from:sq,id:e.pointerId,x:e.clientX,y:e.clientY,again,ghost:null};
@@ -287,8 +358,8 @@ addEventListener("mouseup",e=>{
   const to=squareAt(e.clientX,e.clientY),from=rightFrom;rightFrom=null;
   if(!from||!to)return;
   const toggle=(set,k)=>set.has(k)?set.delete(k):set.add(k);
-  if(from+""===to+"")toggle(marks,""+from[0]+from[1]);
-  else toggle(arrows,[...from,...to].join(""));
+  if(from+""===to+"")toggle(marks,from[0]+","+from[1]);
+  else toggle(arrows,[...from,...to].join(","));
   drawArrows();
 });
 boardEl.addEventListener("mousemove",e=>{
@@ -324,35 +395,35 @@ addEventListener("pointercancel",()=>{if(drag){cancelDrag();render();}});
 function render(){
   const prep=phase==="prep";
   boardEl.innerHTML="";
-  const targets=selected?moves(...selected):[];
+  const targets=selected?legalMoves(game.board,...selected):[];
   const at=(list,r,c)=>list.some(([y,x])=>y===r&&x===c);
-  board.forEach((row,r)=>row.forEach((p,c)=>{
+  game.board.forEach((row,r)=>row.forEach((p,c)=>{
     const b=document.createElement("button");
     b.className="sq"+((r+c)%2?" dark":"");
     if(prep&&!ZONE[prepSide].includes(r))b.classList.add("dim");
     b.dataset.r=r;b.dataset.c=c;
-    b.setAttribute("aria-label",(p?NAMES[p]:"Empty")+" at "+"abc"[c]+(6-r));
-    if(last&&at(last,r,c))b.classList.add("last");
+    b.setAttribute("aria-label",(p?pieceName(p):"Empty")+" at "+COL_NAMES[c]+(ROWS-r));
+    if(game.last&&at(game.last,r,c))b.classList.add("last");
     if(selected&&selected[0]===r&&selected[1]===c)b.classList.add("sel");
     if(at(targets,r,c))b.classList.add(p?"capture":"move");
-    if(p){const i=document.createElement("img");i.src=IMG[p];i.alt="";b.appendChild(i);}
+    if(p){const i=document.createElement("img");i.src=iconSrc(p);i.alt="";b.appendChild(i);}
     // Keyboard only: mouse and touch are handled by the pointer events above.
     b.onclick=e=>{
       if(e.detail)return;
       if(phase==="prep"){if(cardSel)place(r,c);else removeAt(r,c);return;}
-      if(winner)return;
+      if(game.winner)return;
       if(selected&&legal(selected,r,c))makeMove(selected,[r,c],true);
-      else{selected=p[0]===turn?[r,c]:null;render();}
+      else{selected=p[0]===game.turn?[r,c]:null;render();}
     };
     boardEl.appendChild(b);
   }));
   drawArrows();
   const name=s=>s==="w"?"White":"Black";
   $("status").textContent=prep?name(prepSide)+": arrange your pieces":
-    winner==="draw"?"Draw: "+reason:winner?name(winner)+" wins: "+reason+"!":name(turn)+" to move";
+    game.winner==="draw"?"Draw: "+game.reason:game.winner?name(game.winner)+" wins: "+game.reason+"!":name(game.turn)+" to move";
   $("timerrow").hidden=cardsEl.hidden=$("ready").hidden=$("clear").hidden=!prep;
   $("undo").hidden=prep;
-  $("undo").disabled=!history.length;
+  $("undo").disabled=!game.history.length;
   $("hint").textContent=prep?"Pick a card, then click a cell. Right-click removes a piece (touch: tap a piece).":"Right-click: highlight a square, right-drag: arrow";
   if(prep){
     $("ready").disabled=!hasKing(prepSide);
@@ -360,10 +431,9 @@ function render(){
   }
 }
 $("undo").onclick=()=>{
-  const s=history.pop();if(!s)return;
-  const[from,to]=last;
-  cancelDrag();clearDrawings();
-  ({board,turn,last}=s);selected=null;winner=null;render();
+  const undone=undoMove(game);if(!undone)return;
+  const[from,to]=undone;
+  cancelDrag();clearDrawings();selected=null;render();
   slide(to,from);
 };
 $("restart").onclick=reset;
