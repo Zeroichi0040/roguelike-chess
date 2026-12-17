@@ -1,6 +1,6 @@
 # Agent guide
 
-A small chess variant in the browser. The repo name suggests it will grow toward a roguelike; no roguelike rules are defined yet, so ask before inventing any.
+A small chess variant in the browser, growing toward a roguelike. The roguelike design is in `DESIGN.md`: build only what it marks as decided, and ask the owner before inventing the rest.
 
 ## How the owner likes to work
 - Explain the plan first and wait for a "go" before building.
@@ -18,7 +18,7 @@ A small chess variant in the browser. The repo name suggests it will grow toward
       P P P
       . K .
 
-- The owner plays both sides. No computer opponent.
+- For now the owner plays both sides, with no computer opponent. `DESIGN.md` plans a computer or second human for Black.
 - Kings move one square any direction. No check or checkmate; kings may stand side by side.
 - A game is won by capturing the king, or by getting a pawn to the far row first (row 1 for White, row 6 for Black). The pawn stays a pawn.
 - Pawns move one square forward, capture diagonally forward. No double step, no en passant.
