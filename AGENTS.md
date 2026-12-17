@@ -6,6 +6,7 @@ A small chess variant in the browser. The repo name suggests it will grow toward
 - Explain the plan first and wait for a "go" before building.
 - When asked to, restate the request in your own words to confirm it.
 - No AI attribution in commits or pull requests: no `Co-Authored-By` lines, session links or "Generated with" footers.
+- Commit as the owner: name `Zeroichi0040`, email `187174409+Zeroichi0040@users.noreply.github.com` (set with `git config user.name` and `git config user.email`). Never use a personal email: the owner's GitHub blocks pushes that expose it.
 
 ## Rules of the game (intentional, do not "fix" toward normal chess)
 - Board is 3 wide, 6 tall. White at the bottom, moves first.
