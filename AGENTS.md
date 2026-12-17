@@ -46,6 +46,7 @@ Click-to-move, drag and drop (mouse and touch), keyboard, right-click highlights
 - `src/index.html`, `src/style.css`: page
 - `assets/`: piece images (SVG, generated with GPT for the owner). Only kings and pawns are used so far
 - `build.py`: packs everything into `mini-chess.html` (generated, never edit by hand)
+- `index.html` (repo root): a two-line redirect to `mini-chess.html`, so a GitHub Pages site opens the game at its root URL. Keep it as is
 - `tests/test_game.py`: browser tests
 
 ## Build and test
